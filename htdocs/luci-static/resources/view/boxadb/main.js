@@ -16,10 +16,8 @@ const callServiceSet = rpc.declare({
 	expect: { '': {} }
 });
 
-// 三态渲染：
-//   运行中        → iframe 直连桥端口（桥自带完整前端，selfhosted 同源）
-//   未启用        → 启用按钮（写 UCI + 启动服务）
-//   已启用但未运行 → 运行时环境引导（此时才是真缺 Node）+ 重试启动
+// Three states: running -> iframe over bridge HTTPS; disabled -> enable button;
+// enabled but not running -> runtime guide (Node missing) + retry.
 return view.extend({
 	load() {
 		return Promise.all([
@@ -35,8 +33,9 @@ return view.extend({
 		const running = !!(svc && svc.boxadb && Object.keys(svc.boxadb.instances || {}).length);
 
 		if (running) {
-			// iframe 直接指向桥的 https（自签）：secure context 下 WebCrypto 可用，框内功能完整。
-			// 首次需在顶层建立证书例外（iframe 内点不到「继续访问」），一次即可长期有效。
+			// iframe uses the bridge HTTPS port: WebCrypto (ADB key generation) requires
+			// a secure context. The self-signed exception is per host:port and can only
+			// be granted in a top-level tab, hence the first-run hint below.
 			const tlsPort = uci.get('boxadb', 'main.tls_port') || '8768';
 			const secureUrl = 'https://%s:%s/'.format(location.hostname, tlsPort);
 			const dismissed = localStorage.getItem('boxadb-cert-hint') === '1';

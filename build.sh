@@ -1,29 +1,28 @@
 #!/bin/sh
-# boxadb-istoreos 打包脚本
-# 免 SDK 出 OpenWrt 25.12 的 APKv3 包（apk mkpkg，与 buildroot package-pack.mk 同路径）
-# 规范参考: miclaw build-apk.sh / OpenWrt include/package-pack.mk
+# boxadb-istoreos packaging: SDK-free APKv3 via apk mkpkg (OpenWrt package-pack.mk layout)
 #
-# 用法:
-#   ./build.sh                       # Docker 打包（macOS 本地，OrbStack 可用）
-#   FROM=/path/to/boxadb ./build.sh  # 指定主仓路径（提供 pair/ 和前端 www/）
-#   ./build.sh --assemble-only       # 只组装 staging/
-#   APK_BIN=/path/to/apk ./build.sh  # 直接指定支持 mkpkg 的 apk 二进制
+# Usage:
+#   ./build.sh                       # build via Docker (alpine:edge)
+#   FROM=<fnos-app-dir> DESKTOP=<main-repo-dir> ./build.sh
+#   ./build.sh --assemble-only       # only assemble staging/
+#   APK_BIN=<apk-with-mkpkg> ./build.sh
 #
-# 版本: PKG_VERSION / PKG_RELEASE 环境变量覆盖
+# Env: PKG_VERSION / PKG_RELEASE / PKG_ARCH / FROM / DESKTOP
 set -eu
 
 PKG_NAME=boxadb
 PKG_VERSION=${PKG_VERSION:-0.1.0}
 PKG_RELEASE=${PKG_RELEASE:-16}
-PKG_ARCH=${PKG_ARCH:-noarch}          # 实测: apk v3 不认 "all"（opkg 时代叫法），必须 noarch
+PKG_ARCH=${PKG_ARCH:-noarch}          # apk v3 rejects "all" (opkg-era name)
 FROM=${FROM:-}
+DESKTOP=${DESKTOP:-}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 STAGING="$ROOT/staging"
 DATA="$STAGING/data"
 SCRIPTS="$STAGING/scripts"
 DESC="boxadb - Android TV/box wireless ADB assistant for iStoreOS"
 
-# ---- 1. 组装 data 树（= 设备上的安装路径） ----
+# ---- 1. assemble data tree (final install paths on device) ----
 rm -rf "$STAGING"
 mkdir -p "$DATA"
 
@@ -32,16 +31,14 @@ cp -R "$ROOT/files/"* "$DATA/"
 mkdir -p "$DATA/www/luci-static/resources/view/boxadb"
 cp -R "$ROOT/htdocs/luci-static/resources/view/boxadb/"* "$DATA/www/luci-static/resources/view/boxadb/"
 
-# 桥与 pair/：真源在 fnOS 版仓（纯 Node 桥），构建期拷入，不入 git
-# fnOS 布局: <FROM>/server/{server.js,pair/}
+# bridge + pair/ come from the fnOS repo (pure Node bridge), copied at build time
 if [ -n "$FROM" ]; then
 	mkdir -p "$DATA/usr/share/boxadb"
 	cp "$FROM/server/server.js" "$DATA/usr/share/boxadb/bridge.js"
 	cp -R "$FROM/server/pair" "$DATA/usr/share/boxadb/"
 fi
 
-# 前端真源 = 主仓桌面源码（未打 fnOS 补丁：无「从NAS选择」钩子、SELF_HOSTED 运行时判定）
-DESKTOP=${DESKTOP:-}
+# frontend comes from the desktop source (no fnOS-only build patches)
 if [ -n "$DESKTOP" ]; then
 	mkdir -p "$DATA/usr/share/boxadb/www"
 	cp "$DESKTOP/index.html" "$DATA/usr/share/boxadb/www/"
@@ -49,14 +46,8 @@ if [ -n "$DESKTOP" ]; then
 	[ -d "$DESKTOP/assets" ] && cp -R "$DESKTOP/assets" "$DATA/usr/share/boxadb/www/"
 fi
 
-# 自签证书在 Docker 步骤生成（容器内真 OpenSSL；LibreSSL 的 -addext 行为存疑）
-TLS_DIR="$DATA/usr/share/boxadb/tls"
-mkdir -p "$TLS_DIR"
-
-# ---- 2. iStore 商店识别元数据（meta.mk JsonInfo 同格式，必须在 list 生成前放入 data）----
-# 本地阶段随主包携带；正式上架 iStore 时再拆独立 app-meta-boxadb 壳包
+# ---- 2. iStore app store metadata (meta.mk JsonInfo layout) ----
 mkdir -p "$DATA/lib/apk/meta"
-# 商店卡片图标：meta.mk 约定路径 app-icons/<name>.png
 if [ -n "$DESKTOP" ] && [ -f "$DESKTOP/assets/AppIcon.png" ]; then
 	mkdir -p "$DATA/www/luci-static/resources/app-icons"
 	cp "$DESKTOP/assets/AppIcon.png" "$DATA/www/luci-static/resources/app-icons/$PKG_NAME.png"
@@ -80,22 +71,20 @@ cat > "$DATA/lib/apk/meta/$PKG_NAME.json" <<EOF
 }
 EOF
 
-# ---- 3. apk 包元数据（package-pack.mk 布局） ----
+# ---- 3. apk package metadata ----
 mkdir -p "$DATA/lib/apk/packages"
 find "$DATA" \( -type f -o -type l \) -not -path "$DATA/lib/apk/packages/*" \
     | sed "s|^$DATA||" | sort > "$DATA/lib/apk/packages/$PKG_NAME.list"
 echo "/etc/config/$PKG_NAME" > "$DATA/lib/apk/packages/$PKG_NAME.conffiles"
-# conffiles_static 带 sha256（conffile 升级处理用）
 CSUM=$(sha256sum "$DATA/etc/config/$PKG_NAME" 2>/dev/null | awk '{print $1}' \
     || shasum -a 256 "$DATA/etc/config/$PKG_NAME" | awk '{print $1}')
 echo "/etc/config/$PKG_NAME $CSUM" > "$DATA/lib/apk/packages/$PKG_NAME.conffiles_static"
 
 chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" 2>/dev/null || true
 
-# ---- 4. lifecycle 脚本（apk 命名，非 opkg postinst/prerm） ----
+# ---- 4. lifecycle scripts (apk naming, not opkg postinst/prerm) ----
 mkdir -p "$SCRIPTS"
 
-# post-install / post-upgrade: 启用+拉起服务（无 node 时 init 自进“无配对模式”），刷新 LuCI
 for s in post-install post-upgrade; do
 cat > "$SCRIPTS/$s" <<EOF
 #!/bin/sh
@@ -104,8 +93,8 @@ if [ -x /etc/init.d/$PKG_NAME ]; then
     /etc/init.d/$PKG_NAME enable 2>/dev/null
     /etc/init.d/$PKG_NAME start 2>/dev/null
 fi
-rm -f /tmp/luci-indexcache
-rm -rf /tmp/luci-modulecache
+rm -f /tmp/luci-indexcache*
+rm -rf /tmp/luci-modulecache*
 killall -HUP rpcd 2>/dev/null
 exit 0
 EOF
@@ -123,8 +112,8 @@ EOF
 
 cat > "$SCRIPTS/post-deinstall" <<EOF
 #!/bin/sh
-rm -f /tmp/luci-indexcache
-rm -rf /tmp/luci-modulecache
+rm -f /tmp/luci-indexcache*
+rm -rf /tmp/luci-modulecache*
 killall -HUP rpcd 2>/dev/null
 exit 0
 EOF
@@ -135,7 +124,7 @@ if [ "${1:-}" = "--assemble-only" ]; then
     exit 0
 fi
 
-# ---- 5. 打包（mkpkg 需 root → 容器；--xattrs=no 剥 macOS xattr 污染） ----
+# ---- 5. pack ----
 OUT="$ROOT/$PKG_NAME-$PKG_VERSION-r$PKG_RELEASE.apk"
 
 if [ -n "${APK_BIN:-}" ]; then
@@ -153,12 +142,10 @@ if [ -n "${APK_BIN:-}" ]; then
         --script "post-deinstall:$SCRIPTS/post-deinstall" \
         --files "$DATA" --output "$OUT"
 elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    # 实测：iStoreOS 设备 apk（apk-mbedtls 3.0.5）无 mkpkg 子命令 → 只能离线打包
-    # 容器内 chown 成 root 属主（宿主挂载卷保留宿主 uid）
+    # mkpkg requires root and is not available in the on-device apk binary
     docker run --rm -v "$ROOT:/work" -v "$STAGING:/staging" alpine:edge sh -ec "
         apk add --quiet apk-tools openssl
         chown -R 0:0 /staging/data /staging/scripts
-        # 自签证书：SAN 覆盖 iStoreOS 常见默认地址；用户改 IP 后名字不符仍可「继续访问」
         mkdir -p /staging/data/usr/share/boxadb/tls
         openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \\
             -keyout /staging/data/usr/share/boxadb/tls/key.pem \\
@@ -181,7 +168,7 @@ elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
             --output /work/$(basename "$OUT")
     "
 else
-    echo "[err] 需要 docker（或 APK_BIN 指向支持 mkpkg 的 apk-tools v3）" >&2
+    echo "[err] needs docker or APK_BIN pointing to apk-tools v3 (mkpkg requires root)" >&2
     exit 1
 fi
 

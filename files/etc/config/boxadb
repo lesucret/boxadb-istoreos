@@ -1,11 +1,11 @@
 # boxadb 运行配置（conffile：升级保留）
 
 config main 'main'
-	# 桥监听端口（默认沿用桌面版 sidecar 端口族）
+	# bridge HTTP port
 	option port '8767'
-	# 桥 https 端口（自签证书；WebCrypto 生成 ADB 密钥要求加密访问）
+	# bridge HTTPS port (self-signed; required for WebCrypto key generation)
 	option tls_port '8768'
-	# 是否开机自启（procd 读此项；升级时 conffile 保留用户选择）
+	# start at boot (conffile: user choice kept on upgrade)
 	option enabled '1'
-	# 允许访问的来源（默认仅 LAN，由防火墙保证 WAN 不可达）
+	# restrict access to LAN (enforced by firewall)
 	option allow_lan_only '1'
