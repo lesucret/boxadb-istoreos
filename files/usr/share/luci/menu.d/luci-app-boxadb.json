@@ -1,0 +1,13 @@
+{
+	"admin/services/boxadb": {
+		"title": "boxadb",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "boxadb/main"
+		},
+		"depends": {
+			"acl": [ "luci-app-boxadb" ]
+		}
+	}
+}

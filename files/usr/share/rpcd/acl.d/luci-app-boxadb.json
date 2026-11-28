@@ -1,0 +1,17 @@
+{
+	"luci-app-boxadb": {
+		"description": "Grant access to boxadb UCI config and service control",
+		"read": {
+			"uci": [ "boxadb" ],
+			"ubus": {
+				"service": [ "list" ]
+			}
+		},
+		"write": {
+			"uci": [ "boxadb" ],
+			"ubus": {
+				"service": [ "start", "stop", "restart", "set" ]
+			}
+		}
+	}
+}

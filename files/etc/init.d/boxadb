@@ -1,0 +1,44 @@
+#!/bin/sh /etc/rc.common
+# boxadb 服务：动态发现 node wrap，经 wrap 拉起 bridge.js
+# 注意：busybox ash + POSIX 子集；procd 直启，不经交互 shell
+
+USE_PROCD=1
+START=95
+
+DETECT=/usr/share/boxadb/detect-runtime.sh
+BRIDGE=/usr/share/boxadb/bridge.js
+
+start_service() {
+	local port enabled tls_port
+	config_load boxadb 2>/dev/null || true
+	config_get port main port 8767
+	config_get tls_port main tls_port 8768
+	config_get enabled main enabled 0
+
+	[ "$enabled" = "1" ] || return 0
+
+	local node
+	if ! node="$("$DETECT" 2>/dev/null)"; then
+		# 无 node 环境：服务进入“无配对模式”，前端引导页接管
+		logger -t boxadb "no node runtime found, starting in no-pairing mode"
+		touch /tmp/boxadb.no-pairing
+		return 0
+	fi
+	rm -f /tmp/boxadb.no-pairing
+
+	procd_open_instance
+	# 实测语法：wrap 有命令白名单，第一个参数必须是 node（run/-- 均被拒）
+	procd_set_param command "$node" node "$BRIDGE"
+	# 实测坑①：procd_set_param env 多次调用是「覆盖」不是累加 → 必须一行传全部
+	# 实测坑②：server.js 的 prefix 用 `||` 兜底，空字符串会落回 /app/boxadb → 根路径要传 '/'
+	# BOXADB_BIND=0.0.0.0：iStoreOS 无网关反代，桥需 LAN 可达（真源默认仍是 127.0.0.1，其余形态不变）
+	procd_set_param env PORT="$port" WEB_ROOT=/usr/share/boxadb/www GATEWAY_PREFIX=/ BOXADB_BIND=0.0.0.0 TRIM_PKGVAR=/etc/boxadb BOXADB_TLS_PORT="$tls_port" BOXADB_TLS_CERT=/usr/share/boxadb/tls/cert.pem BOXADB_TLS_KEY=/usr/share/boxadb/tls/key.pem
+	procd_set_param stderr 1
+	procd_set_param respawn 3600 5 5
+	procd_close_instance
+}
+
+reload_service() {
+	stop
+	start
+}

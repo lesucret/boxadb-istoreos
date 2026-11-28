@@ -1,0 +1,11 @@
+#!/bin/sh
+# 首装默认值
+
+# 桥的持久数据目录（配对密钥；TRIM_PKGVAR 指向这里）
+mkdir -p /etc/boxadb
+
+# 清 LuCI 缓存（带通配：25.12 的缓存文件可能带哈希后缀）
+rm -f /tmp/luci-indexcache*
+rm -rf /tmp/luci-modulecache*
+
+exit 0
