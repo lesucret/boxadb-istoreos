@@ -1,6 +1,6 @@
 {
 	"admin/services/boxadb": {
-		"title": "boxadb",
+		"title": "盒子助手",
 		"order": 90,
 		"action": {
 			"type": "view",

@@ -62,7 +62,7 @@ return view.extend({
 			]);
 
 			return E('div', { 'class': 'cbi-section' }, [
-				E('h2', {}, 'boxadb'),
+				E('h2', {}, '盒子助手'),
 				dismissed ? '' : hint,
 				E('iframe', {
 					'src': secureUrl,
@@ -73,7 +73,7 @@ return view.extend({
 
 		if (!enabled) {
 			return E('div', { 'class': 'cbi-section' }, [
-				E('h2', {}, 'boxadb'),
+				E('h2', {}, '盒子助手'),
 				E('div', { 'class': 'alert-message warning' }, '服务未启用。'),
 				E('button', {
 					'class': 'cbi-button cbi-button-positive',
@@ -89,8 +89,8 @@ return view.extend({
 			]);
 		}
 
-		return E('div', { 'class': 'cbi-section' }, [
-			E('h2', {}, 'boxadb'),
+			return E('div', { 'class': 'cbi-section' }, [
+				E('h2', {}, '盒子助手'),
 			E('div', { 'class': 'alert-message warning' },
 				'服务未能启动：Android 无线配对需要 Node.js 24 运行时环境。'),
 			E('p', {}, '安装步骤：'),
