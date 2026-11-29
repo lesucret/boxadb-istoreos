@@ -10,10 +10,7 @@
 
 ## 在 iStoreOS 安装
 
-下载 `boxadb-<版本>.apk`，二选一：
-
-- **iStore 商店**：iStore → 手动安装 → 上传 .apk
-- **SSH**：`apk add --allow-untrusted boxadb-<版本>.apk`
+下载 `boxadb-<版本>.apk`，在 **iStore 商店**：iStore → 手动安装 → 上传 .apk 或者 .ipk
 
 装完在 LuCI「服务 ▸ 盒子助手」打开。
 
