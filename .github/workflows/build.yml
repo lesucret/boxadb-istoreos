@@ -18,7 +18,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout this repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -34,14 +34,14 @@ jobs:
 
       # 桥真源（server.js + pair/）来自 fnOS 仓；前端来自桌面主仓
       - name: Checkout fnOS bridge
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: wukongdaily/boxadb-fnos
           path: vendor-fnos
           ref: main
 
       - name: Checkout desktop frontend
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: wukongdaily/boxadb
           path: vendor-desktop
@@ -70,7 +70,7 @@ jobs:
         run: ls -la boxadb-*.apk boxadb_*.ipk
 
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           files: |
