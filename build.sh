@@ -12,7 +12,7 @@ set -eu
 
 PKG_NAME=boxadb
 PKG_VERSION=${PKG_VERSION:-0.1.0}
-PKG_RELEASE=${PKG_RELEASE:-17}
+PKG_RELEASE=${PKG_RELEASE:-18}
 PKG_ARCH=${PKG_ARCH:-noarch}          # apk v3 rejects "all" (opkg-era name)
 FROM=${FROM:-}
 DESKTOP=${DESKTOP:-}

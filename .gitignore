@@ -1,3 +1,5 @@
 staging/
+staging-ipk/
 *.apk
+*.ipk
 *.run
