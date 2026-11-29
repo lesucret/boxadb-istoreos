@@ -61,7 +61,7 @@ cat > "$DATA/lib/apk/meta/$PKG_NAME.json" <<EOF
   "title_en": "boxadb",
   "entry": "/cgi-bin/luci/admin/services/boxadb",
   "author": "wukongdaily",
-  "website": "https://github.com/wukongdaily/boxadb",
+  "website": "https://github.com/wukongdaily/boxadb-istoreos",
   "version": "$PKG_VERSION",
   "release": $PKG_RELEASE,
   "arch": ["x86_64", "aarch64"],
