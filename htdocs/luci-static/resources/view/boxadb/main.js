@@ -16,8 +16,17 @@ const callServiceSet = rpc.declare({
 	expect: { '': {} }
 });
 
-// Three states: running -> iframe over bridge HTTPS; disabled -> enable button;
-// enabled but not running -> runtime guide (Node missing) + retry.
+// iStore 商店的 LuCI 路径（真机确认）
+const ISTORE_URL = 'admin/store/pages/store';
+
+function copyCmd() {
+	return E('code', {
+		'class': 'fake-button', 'tabindex': '0',
+		'click': () => navigator.clipboard.writeText('is-opkg install app-meta-mise').then(() => alert('已复制'))
+	}, 'is-opkg install app-meta-mise');
+}
+
+// 三态：running -> iframe；未启用 / 已启用但没跑起来 -> 都渲染运行时环境引导
 return view.extend({
 	load() {
 		return Promise.all([
@@ -26,21 +35,37 @@ return view.extend({
 		]);
 	},
 
+	// 运行时环境引导：一键跳转 iStore 商店 + 三步，未启用态与启用未运行态共用
+	runtimeGuide() {
+		return [
+			E('p', {}, [
+				'先到 iStore 商店安装「运行时环境」：', ' ',
+				E('a', {
+					'class': 'cbi-button cbi-button-action',
+					'href': L.url(ISTORE_URL), 'target': '_blank', 'rel': 'noopener'
+				}, '前往 iStore 商店')
+			]),
+			E('ol', { 'style': 'margin-left:1.5rem' }, [
+				E('li', {}, ['安装「运行时环境」（或复制命令：', copyCmd(), '）']),
+				E('li', {}, '打开「运行时环境」→ 设置存储位置 → 添加一个 Node.js 24 环境'),
+				E('li', {}, '装好后回到本页继续')
+			])
+		];
+	},
+
 	render(data) {
 		const [svc] = data;
-		const port = uci.get('boxadb', 'main.port') || '8767';
 		const enabled = uci.get('boxadb', 'main.enabled') === '1';
 		const running = !!(svc && svc.boxadb && Object.keys(svc.boxadb.instances || {}).length);
 
 		if (running) {
-			// iframe uses the bridge HTTPS port: WebCrypto (ADB key generation) requires
-			// a secure context. The self-signed exception is per host:port and can only
-			// be granted in a top-level tab, hence the first-run hint below.
+			// iframe 走桥的 https：WebCrypto 生成 ADB 密钥要求 secure context；
+			// 自签例外按 host:port 记，只能在顶层标签点，故有首次提示
 			const tlsPort = uci.get('boxadb', 'main.tls_port') || '8768';
 			const secureUrl = 'https://%s:%s/'.format(location.hostname, tlsPort);
 			const dismissed = localStorage.getItem('boxadb-cert-hint') === '1';
 
-			const hint = E('div', { 'class': 'alert-message warning' }, [
+			const hint = E('div', { 'class': 'alert-message warning' },
 				E('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;gap:1rem' }, [
 					E('span', {}, [
 						'首次使用：若下方框内空白，请', ' ',
@@ -58,8 +83,7 @@ return view.extend({
 							if (h) h.remove();
 						}
 					}, '×')
-				])
-			]);
+				]));
 
 			return E('div', { 'class': 'cbi-section' }, [
 				E('h2', {}, '盒子助手'),
@@ -74,7 +98,9 @@ return view.extend({
 		if (!enabled) {
 			return E('div', { 'class': 'cbi-section' }, [
 				E('h2', {}, '盒子助手'),
-				E('div', { 'class': 'alert-message warning' }, '服务未启用。'),
+				E('div', { 'class': 'alert-message warning' },
+					'首次使用：Android 无线配对需要 Node.js 24 运行时环境。若尚未安装，先按下面步骤准备，再启用服务。'),
+				...this.runtimeGuide(),
 				E('button', {
 					'class': 'cbi-button cbi-button-positive',
 					'click': (ev) => {
@@ -89,27 +115,11 @@ return view.extend({
 			]);
 		}
 
-			return E('div', { 'class': 'cbi-section' }, [
-				E('h2', {}, '盒子助手'),
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h2', {}, '盒子助手'),
 			E('div', { 'class': 'alert-message warning' },
-				'服务未能启动：Android 无线配对需要 Node.js 24 运行时环境。'),
-			E('p', {}, '安装步骤：'),
-			E('ol', { 'style': 'margin-left:1.5rem' }, [
-				E('li', {}, [
-					'在 iStore 商店安装「运行时环境」：', ' ',
-					E('a', { 'href': L.url('admin/services/istore') }, '前往商店'), ' ',
-					E('span', { 'class': 'small' },
-						['（或复制：',
-							E('code', { 'class': 'fake-button', 'tabindex': '0',
-								'click': () => {
-									navigator.clipboard.writeText('is-opkg install app-meta-mise')
-										.then(() => alert('已复制'));
-								} }, 'is-opkg install app-meta-mise'),
-							'）'])
-				]),
-				E('li', {}, '在「运行时环境」页面：设置存储位置，然后添加一个 Node.js 24 环境。'),
-				E('li', {}, '装好后点击下方按钮重试启动。')
-			]),
+				'服务已启用但未能启动，通常是还没安装 Node.js 24 运行时环境。'),
+			...this.runtimeGuide(),
 			E('button', {
 				'class': 'cbi-button',
 				'click': (ev) => {
