@@ -12,7 +12,7 @@ set -eu
 
 PKG_NAME=boxadb
 PKG_VERSION=${PKG_VERSION:-0.1.0}
-PKG_RELEASE=${PKG_RELEASE:-16}
+PKG_RELEASE=${PKG_RELEASE:-17}
 PKG_ARCH=${PKG_ARCH:-noarch}          # apk v3 rejects "all" (opkg-era name)
 FROM=${FROM:-}
 DESKTOP=${DESKTOP:-}
@@ -44,6 +44,8 @@ if [ -n "$DESKTOP" ]; then
 	cp "$DESKTOP/index.html" "$DATA/usr/share/boxadb/www/"
 	cp -R "$DESKTOP/css" "$DESKTOP/js" "$DATA/usr/share/boxadb/www/"
 	[ -d "$DESKTOP/assets" ] && cp -R "$DESKTOP/assets" "$DATA/usr/share/boxadb/www/"
+	# footer GitHub icon points to this repo, not the desktop main repo
+	sed -i '' 's|https://github.com/wukongdaily/boxadb"|https://github.com/wukongdaily/boxadb-istoreos"|g' "$DATA/usr/share/boxadb/www/index.html"
 fi
 
 # ---- 2. iStore app store metadata (meta.mk JsonInfo layout) ----
