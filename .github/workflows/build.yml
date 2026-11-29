@@ -1,0 +1,73 @@
+name: build-and-release
+
+# 触发：推 tag（v0.1.0 等）自动构建 apk+ipk 并发 Release；也可手动触发填版本号
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. 0.1.0)'
+        required: true
+        default: '0.1.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      # 桥真源（server.js + pair/）来自 fnOS 仓；前端来自桌面主仓
+      - name: Checkout fnOS bridge
+        uses: actions/checkout@v4
+        with:
+          repository: wukongdaily/boxadb-fnos
+          path: vendor-fnos
+          ref: main
+
+      - name: Checkout desktop frontend
+        uses: actions/checkout@v4
+        with:
+          repository: wukongdaily/boxadb
+          path: vendor-desktop
+          ref: main
+
+      - name: Set up Python (ipk packaging)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build apk (iStoreOS 25.12, via Docker apk mkpkg)
+        run: |
+          PKG_VERSION=${{ steps.ver.outputs.version }} PKG_RELEASE=1 \
+            FROM="$GITHUB_WORKSPACE/vendor-fnos/boxadb/app" \
+            DESKTOP="$GITHUB_WORKSPACE/vendor-desktop" \
+            sh ./build.sh
+
+      - name: Build ipk (iStoreOS 24.10, via python tarfile)
+        run: |
+          PKG_VERSION=${{ steps.ver.outputs.version }} PKG_RELEASE=1 \
+            FROM="$GITHUB_WORKSPACE/vendor-fnos/boxadb/app" \
+            DESKTOP="$GITHUB_WORKSPACE/vendor-desktop" \
+            sh ./build-ipk.sh
+
+      - name: Verify artifacts
+        run: ls -la boxadb-*.apk boxadb_*.ipk
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            boxadb-${{ steps.ver.outputs.version }}-r1.apk
+            boxadb_${{ steps.ver.outputs.version }}-1_all.ipk

@@ -40,7 +40,7 @@ if [ -n "$DESKTOP" ]; then
 	cp "$DESKTOP/index.html" "$DATA/usr/share/boxadb/www/"
 	cp -R "$DESKTOP/css" "$DESKTOP/js" "$DATA/usr/share/boxadb/www/"
 	[ -d "$DESKTOP/assets" ] && cp -R "$DESKTOP/assets" "$DATA/usr/share/boxadb/www/"
-	sed -i '' 's|https://github.com/wukongdaily/boxadb"|https://github.com/wukongdaily/boxadb-istoreos"|g' "$DATA/usr/share/boxadb/www/index.html"
+	sed -i.bak 's|https://github.com/wukongdaily/boxadb"|https://github.com/wukongdaily/boxadb-istoreos"|g' "$DATA/usr/share/boxadb/www/index.html" && rm -f "$DATA/usr/share/boxadb/www/index.html.bak"
 fi
 
 # TLS 证书由设备首启时 gen-tls.sh 按当前 LAN IP 动态生成（含 serverAuth），构建期不内置

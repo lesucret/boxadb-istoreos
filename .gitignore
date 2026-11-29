@@ -1,5 +1,7 @@
 staging/
 staging-ipk/
+vendor-fnos/
+vendor-desktop/
 *.apk
 *.ipk
 *.run
