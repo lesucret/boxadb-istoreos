@@ -32,6 +32,17 @@ def build_data_tar_gz(out, data_dir):
         for root, dirs, files in os.walk(data_dir):
             dirs.sort(); files.sort()
             dirs[:] = [d for d in dirs if not skipped(d)]
+            # opkg needs explicit directory entries (unlike apk mkpkg); without
+            # them the parent dir is missing at extract time -> wfopen ENOENT.
+            rel = os.path.relpath(root, data_dir)
+            if rel != '.':
+                ti = tarfile.TarInfo('./' + rel.replace(os.sep, '/') + '/')
+                ti.type = tarfile.DIRTYPE
+                ti.mode = 0o755
+                ti.uid = ti.gid = 0
+                ti.uname = ti.gname = 'root'
+                ti.mtime = 0
+                tf.addfile(ti)
             for f in files:
                 if skipped(f):
                     continue
