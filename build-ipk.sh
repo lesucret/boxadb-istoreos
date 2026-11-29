@@ -43,14 +43,7 @@ if [ -n "$DESKTOP" ]; then
 	sed -i '' 's|https://github.com/wukongdaily/boxadb"|https://github.com/wukongdaily/boxadb-istoreos"|g' "$DATA/usr/share/boxadb/www/index.html"
 fi
 
-# self-signed TLS cert (same SAN set as the apk build)
-mkdir -p "$DATA/usr/share/boxadb/tls"
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
-	-keyout "$DATA/usr/share/boxadb/tls/key.pem" \
-	-out "$DATA/usr/share/boxadb/tls/cert.pem" -days 3650 \
-	-subj '/CN=boxadb.istoreos.lan' \
-	-addext 'subjectAltName=DNS:istoreos.lan,DNS:localhost,IP:127.0.0.1,IP:192.168.66.1,IP:192.168.1.1,IP:192.168.50.1' 2>/dev/null || \
-	echo "[warn] openssl cert generation failed; TLS entry will not start" >&2
+# TLS 证书由设备首启时 gen-tls.sh 按当前 LAN IP 动态生成（含 serverAuth），构建期不内置
 
 # ---- 2. iStore app store metadata (opkg path: usr/lib/opkg/meta) ----
 mkdir -p "$DATA/usr/lib/opkg/meta"
@@ -77,7 +70,7 @@ cat > "$DATA/usr/lib/opkg/meta/$PKG_NAME.json" <<EOF
 }
 EOF
 
-chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" 2>/dev/null || true
+chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" "$DATA/usr/share/boxadb/gen-tls.sh" 2>/dev/null || true
 
 # ---- 3. opkg control dir ----
 mkdir -p "$CONTROL"

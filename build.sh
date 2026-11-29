@@ -82,7 +82,7 @@ CSUM=$(sha256sum "$DATA/etc/config/$PKG_NAME" 2>/dev/null | awk '{print $1}' \
     || shasum -a 256 "$DATA/etc/config/$PKG_NAME" | awk '{print $1}')
 echo "/etc/config/$PKG_NAME $CSUM" > "$DATA/lib/apk/packages/$PKG_NAME.conffiles_static"
 
-chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" 2>/dev/null || true
+chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" "$DATA/usr/share/boxadb/gen-tls.sh" 2>/dev/null || true
 
 # ---- 4. lifecycle scripts (apk naming, not opkg postinst/prerm) ----
 mkdir -p "$SCRIPTS"
@@ -146,14 +146,8 @@ if [ -n "${APK_BIN:-}" ]; then
 elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     # mkpkg requires root and is not available in the on-device apk binary
     docker run --rm -v "$ROOT:/work" -v "$STAGING:/staging" alpine:edge sh -ec "
-        apk add --quiet apk-tools openssl
+        apk add --quiet apk-tools
         chown -R 0:0 /staging/data /staging/scripts
-        mkdir -p /staging/data/usr/share/boxadb/tls
-        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \\
-            -keyout /staging/data/usr/share/boxadb/tls/key.pem \\
-            -out /staging/data/usr/share/boxadb/tls/cert.pem -days 3650 \\
-            -subj '/CN=boxadb.istoreos.lan' \\
-            -addext 'subjectAltName=DNS:istoreos.lan,DNS:localhost,IP:127.0.0.1,IP:192.168.66.1,IP:192.168.1.1,IP:192.168.50.1' 2>/dev/null
         apk mkpkg \
             --xattrs=no \
             --info 'name:$PKG_NAME' \
