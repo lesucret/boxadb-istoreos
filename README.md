@@ -48,3 +48,11 @@
 
 [MIT](LICENSE)
 
+## ❤️ 想赞助作者 ☕️
+<a href="https://wkdaily.cpolar.cn/01" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+       alt="Buy Me A Coffee"
+       style="width:15%; height:auto;">
+</a>
+
+
