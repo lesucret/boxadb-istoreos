@@ -29,9 +29,9 @@ cp -R "$ROOT/files/"* "$DATA/"
 mkdir -p "$DATA/www/luci-static/resources/view/boxadb"
 cp -R "$ROOT/htdocs/luci-static/resources/view/boxadb/"* "$DATA/www/luci-static/resources/view/boxadb/"
 
+# pair/ (protocol source of truth) comes from the fnOS repo; bridge.js is iStoreOS's own copy
 if [ -n "$FROM" ]; then
 	mkdir -p "$DATA/usr/share/boxadb"
-	cp "$FROM/server/server.js" "$DATA/usr/share/boxadb/bridge.js"
 	cp -R "$FROM/server/pair" "$DATA/usr/share/boxadb/"
 fi
 
