@@ -24,4 +24,4 @@
 
 盒子助手需要一个 Node.js 运行时。请在 iStore 商店安装「运行时环境」，打开后设置存储位置，并添加一个 **Node.js 24** 环境。
 
-若尚未准备，盒子助手界面会自动分层引导你到对应页面（缺插件 → iStore 商店；缺 Node → 运行时环境配置页）。更多说明见 Wiki「使用前提：运行时环境」。
+若尚未准备，盒子助手界面会自动分层引导你到对应页面（缺插件 → iStore 商店；缺 Node → 运行时环境配置页）。更多说明见 [Wiki「使用前提：运行时环境」](https://github.com/wukongdaily/boxadb-istoreos/wiki)。
