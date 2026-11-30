@@ -70,7 +70,7 @@ cat > "$DATA/usr/lib/opkg/meta/$PKG_NAME.json" <<EOF
 }
 EOF
 
-chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" "$DATA/usr/share/boxadb/gen-tls.sh" 2>/dev/null || true
+chmod 755 "$DATA/etc/init.d/$PKG_NAME" "$DATA/usr/share/boxadb/detect-runtime.sh" "$DATA/usr/share/boxadb/gen-tls.sh" "$DATA/etc/hotplug.d/mount/99-$PKG_NAME" 2>/dev/null || true
 
 # ---- 3. opkg control dir ----
 mkdir -p "$CONTROL"

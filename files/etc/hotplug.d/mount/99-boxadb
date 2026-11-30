@@ -1,0 +1,13 @@
+#!/bin/sh
+# iStoreOS 数据盘挂载晚于 boxadb 启动：开机时 detect 找不到 wrap 会进 no-pairing。
+# 盘挂载事件到来时，若运行时已就绪而桥尚未监听，自动补启一次，免手动 restart。
+[ "$ACTION" = "add" ] || exit 0
+[ -x /usr/share/boxadb/detect-runtime.sh ] || exit 0
+
+# 现在能发现 node wrap（说明数据盘已挂载）才继续
+/usr/share/boxadb/detect-runtime.sh >/dev/null 2>&1 || exit 0
+
+# 桥已在监听就跳过，避免每次挂载都重启
+netstat -ltn 2>/dev/null | grep -q ':8767' && exit 0
+
+/etc/init.d/boxadb restart

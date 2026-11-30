@@ -18,15 +18,15 @@
 ## 截图
 [<img src="screenshot/screenshot.jpg" width="1080" alt="盒子助手界面">](https://raw.githubusercontent.com/wukongdaily/boxadb-istoreos/main/screenshot/screenshot.jpg)
 
-## 使用前提：运行时环境（仅无线配对需要）
+## 使用前提：运行时环境
 
-装好即可使用装应用、管应用、遥控器、终端等功能。只有 **Android 无线配对** 这一步需要 Node.js 24 运行时，请先在 **iStore 商店**准备好「运行时环境」：
+盒子助手的后端（桥）是一个 Node.js 程序，负责网页与盒子之间的数据转发，以及 Android 无线配对（SPAKE2 + TLS-PSK，浏览器无法完成）。因此需要 **Node.js 24 运行时** 才能工作——请先在 **iStore 商店**准备好「运行时环境」：
 
 1. iStore 商店 → 安装「运行时环境」
 2. 打开它 → 设置一个存储位置（建议选开机自动挂载的磁盘）
 3. 运行环境 → 添加 **Node.js 24**
 
-准备好后回到盒子助手即可进行无线配对；未准备时，界面也会给出同样的引导提示。
+准备好后回到盒子助手即可使用；未准备时，界面会分层引导（缺插件 / 缺 Node.js 分别指向不同去处）。详见 Wiki「使用前提：运行时环境」。
 
 ## 相关项目
 

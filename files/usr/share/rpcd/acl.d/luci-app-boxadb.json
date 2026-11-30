@@ -2,7 +2,7 @@
 	"luci-app-boxadb": {
 		"description": "Grant access to boxadb UCI config and service control",
 		"read": {
-			"uci": [ "boxadb" ],
+			"uci": [ "boxadb", "mise" ],
 			"ubus": {
 				"service": [ "list" ]
 			}

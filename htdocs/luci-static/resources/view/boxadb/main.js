@@ -16,8 +16,9 @@ const callServiceSet = rpc.declare({
 	expect: { '': {} }
 });
 
-// iStore 商店的 LuCI 路径（真机确认）
+// 两个跳转路径（真机确认）：iStore 商店装插件、mise 页配 node
 const ISTORE_URL = 'admin/store/pages/store';
+const MISE_URL = 'admin/services/mise';
 
 function copyCmd() {
 	return E('code', {
@@ -26,17 +27,34 @@ function copyCmd() {
 	}, 'is-opkg install app-meta-mise');
 }
 
-// 三态：running -> iframe；未启用 / 已启用但没跑起来 -> 都渲染运行时环境引导
+// 三态：running -> iframe；未启用 / 启用未运行 -> 按「是否已装运行时环境」分层引导
 return view.extend({
 	load() {
 		return Promise.all([
 			L.resolveDefault(callServiceList('boxadb'), {}),
 			L.resolveDefault(uci.load('boxadb'), null),
+			L.resolveDefault(uci.load('mise'), null),
 		]);
 	},
 
-	// 运行时环境引导：一键跳转 iStore 商店 + 三步，未启用态与启用未运行态共用
-	runtimeGuide() {
+	// 分层引导：装了 mise 只缺 node -> 跳 mise 配置页；没装 mise -> 跳 iStore 商店
+	runtimeGuide(miseInstalled) {
+		if (miseInstalled) {
+			return [
+				E('p', {}, [
+					'「运行时环境」已安装，还差一个 Node.js 24 环境：', ' ',
+					E('a', {
+						'class': 'cbi-button cbi-button-action',
+						'href': L.url(MISE_URL), 'target': '_blank', 'rel': 'noopener'
+					}, '前往运行时环境添加 Node.js')
+				]),
+				E('ol', { 'style': 'margin-left:1.5rem' }, [
+					E('li', {}, '设置存储位置（若尚未设置）'),
+					E('li', {}, '运行环境 → 添加 Node.js 24'),
+					E('li', {}, '添加完成后回到本页重试启动')
+				])
+			];
+		}
 		return [
 			E('p', {}, [
 				'先到 iStore 商店安装「运行时环境」：', ' ',
@@ -47,16 +65,17 @@ return view.extend({
 			]),
 			E('ol', { 'style': 'margin-left:1.5rem' }, [
 				E('li', {}, ['安装「运行时环境」（或复制命令：', copyCmd(), '）']),
-				E('li', {}, '打开「运行时环境」→ 设置存储位置 → 添加一个 Node.js 24 环境'),
-				E('li', {}, '装好后回到本页继续')
+				E('li', {}, '打开它 → 设置存储位置 → 添加一个 Node.js 24 环境'),
+				E('li', {}, '完成后回到本页继续')
 			])
 		];
 	},
 
 	render(data) {
-		const [svc] = data;
+		const [svc, , miseLoaded] = data;
 		const enabled = uci.get('boxadb', 'main.enabled') === '1';
 		const running = !!(svc && svc.boxadb && Object.keys(svc.boxadb.instances || {}).length);
+		const miseInstalled = miseLoaded != null;
 
 		if (running) {
 			// iframe 走桥的 https：WebCrypto 生成 ADB 密钥要求 secure context；
@@ -99,8 +118,8 @@ return view.extend({
 			return E('div', { 'class': 'cbi-section' }, [
 				E('h2', {}, '盒子助手'),
 				E('div', { 'class': 'alert-message warning' },
-					'首次使用：Android 无线配对需要 Node.js 24 运行时环境。若尚未安装，先按下面步骤准备，再启用服务。'),
-				...this.runtimeGuide(),
+					'首次使用：盒子助手需要 Node.js 24 运行时环境（后端桥基于 Node.js 运行）。'),
+				...this.runtimeGuide(miseInstalled),
 				E('button', {
 					'class': 'cbi-button cbi-button-positive',
 					'click': (ev) => {
@@ -118,8 +137,8 @@ return view.extend({
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h2', {}, '盒子助手'),
 			E('div', { 'class': 'alert-message warning' },
-				'服务已启用但未能启动，通常是还没安装 Node.js 24 运行时环境。'),
-			...this.runtimeGuide(),
+				'服务已启用但未能启动，通常是还没准备好 Node.js 24 运行时环境。'),
+			...this.runtimeGuide(miseInstalled),
 			E('button', {
 				'class': 'cbi-button',
 				'click': (ev) => {
