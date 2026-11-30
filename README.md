@@ -1,4 +1,4 @@
-# 盒子助手 · iStoreOS 版
+# 盒子助手 · iStoreOS 版 [![bilibili](https://img.shields.io/badge/B站·教程-A0AABC?style=flat&logo=bilibili&logoColor=fff&labelColor=FB7299&color=3a3a44)](https://www.bilibili.com/video/BV1EU1DzrE8x)
 
 盒子助手装在 iStoreOS上，浏览器打开网页即可管理
 局域网内的 Android 盒子 / 电视，电脑上不用装任何东西。
