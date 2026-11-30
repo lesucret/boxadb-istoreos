@@ -73,6 +73,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}
+          body_path: INSTALL.md
           files: |
             boxadb-${{ steps.ver.outputs.version }}-r1.apk
             boxadb_${{ steps.ver.outputs.version }}-1_all.ipk
